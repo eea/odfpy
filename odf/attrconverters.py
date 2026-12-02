@@ -26,6 +26,12 @@ import re, types
 pattern_color =  re.compile(r'#[0-9a-fA-F]{6}')
 pattern_vector3D = re.compile(r'\([ ]*-?([0-9]+(\.[0-9]*)?|\.[0-9]+)([ ]+-?([0-9]+(\.[0-9]*)?|\.[0-9]+)){2}[ ]*\)')
 
+def _is_string(arg):
+    return (sys.version_info[0] == 3 and isinstance(arg, str)) or (
+        sys.version_info[0] == 2 and type(arg) in types.StringTypes
+    )
+
+
 def make_NCName(arg):
     for c in (':',' '):
         arg = arg.replace(c,"_%x_" % ord(c))
@@ -132,7 +138,7 @@ pattern_language = re.compile(r'[a-zA-Z]{1,8}(-[a-zA-Z0-9]{1,8})*')
 
 def cnv_language(attribute, arg, element):
     global pattern_language
-    if not pattern_language.match(arg):
+    if not _is_string(arg) or not pattern_language.match(arg):
         raise ValueError( "'%s' is not a valid language token" % arg)
     return arg
 
@@ -148,7 +154,7 @@ def cnv_length(attribute, arg, element):
         Units of Measure defined in §5.9.13 of [XSL].
     """
     global pattern_length
-    if not pattern_length.match(arg):
+    if not _is_string(arg) or not pattern_length.match(arg):
         raise ValueError( "'%s' is not a valid length" % arg)
     return arg
 
@@ -182,7 +188,7 @@ pattern_namespacedToken = re.compile(r'[0-9a-zA-Z_]+:[0-9a-zA-Z._\-]+')
 def cnv_namespacedToken(attribute, arg, element):
     global pattern_namespacedToken
 
-    if not pattern_namespacedToken.match(arg):
+    if not _is_string(arg) or not pattern_namespacedToken.match(arg):
         raise ValueError( "'%s' is not a valid namespaced token" % arg)
     return __save_prefix(attribute, arg, element)
 
@@ -190,7 +196,7 @@ def cnv_NCName(attribute, arg, element):
     """ NCName is defined in http://www.w3.org/TR/REC-xml-names/#NT-NCName
         Essentially an XML name minus ':'
     """
-    if (sys.version_info[0]==3 and isinstance(arg, str)) or (sys.version_info[0]==2 and type(arg) in types.StringTypes):
+    if _is_string(arg):
         return make_NCName(arg)
     else:
         return arg.getAttrNS(STYLENS, 'name')
@@ -226,7 +232,7 @@ pattern_percent = re.compile(r'-?([0-9]+(\.[0-9]*)?|\.[0-9]+)%')
 
 def cnv_percent(attribute, arg, element):
     global pattern_percent
-    if not pattern_percent.match(arg):
+    if not _is_string(arg) or not pattern_percent.match(arg):
         raise ValueError( "'%s' is not a valid length" % arg)
     return arg
 
@@ -235,7 +241,7 @@ pattern_points = re.compile(r'-?[0-9]+,-?[0-9]+([ ]+-?[0-9]+,-?[0-9]+)*')
 #pattern_points = re.compile(r'-?[0-9.]+,-?[0-9.]+([ ]+-?[0-9.]+,-?[0-9.]+)*')
 def cnv_points(attribute, arg, element):
     global pattern_points
-    if (sys.version_info[0]==3 and isinstance(arg, str)) or (sys.version_info[0]==2 and type(arg) in types.StringTypes):
+    if _is_string(arg):
         if not pattern_points.match(arg):
             raise ValueError( "x,y are separated by a comma and the points are separated by white spaces")
         return arg
@@ -281,7 +287,7 @@ pattern_viewbox = re.compile(r'-?[0-9]+([ ]+-?[0-9]+){3}$')
 
 def cnv_viewbox(attribute, arg, element):
     global pattern_viewbox
-    if not pattern_viewbox.match(arg):
+    if not _is_string(arg) or not pattern_viewbox.match(arg):
         raise ValueError( "viewBox must be four integers separated by whitespaces")
     return arg
 

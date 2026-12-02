@@ -186,5 +186,12 @@ class TestDrawElements(unittest.TestCase):
         self.assertRaises(ValueError, svg.Lineargradient, name="1cm", y2="xxx" )
         self.assertRaises(ValueError, svg.Radialgradient, name="1cm", r="xxx" )
 
+    def test_non_string_length(self):
+        """ Non-string lengths must raise ValueError instead of TypeError """
+        self.assertRaises(ValueError, draw.Frame, zindex=0, anchortype='as-char', width=100, height=50)
+        self.assertRaises(ValueError, draw.Frame, width=10.5)
+        self.assertRaises(ValueError, draw.Frame, width=None)
+        self.assertRaises(ValueError, svg.Lineargradient, name="1cm", x1=50)
+
 if __name__ == '__main__':
     unittest.main()
