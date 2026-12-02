@@ -7610,6 +7610,7 @@ allowed_attributes = {
 		(TABLENS,u'align'),
 		(TABLENS,u'border-model'),
 		(TABLENS,u'display'),
+		(TABLEOOONS,u'tab-color'),
 	),
 	(STYLENS,u'table-row-properties'): (
 		(FONS,u'background-color'),
