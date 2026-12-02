@@ -19,10 +19,10 @@
 #
 
 import unittest, sys
-from odf.opendocument import OpenDocumentText
-from odf import style, text
+from odf.opendocument import OpenDocumentSpreadsheet, OpenDocumentText
+from odf import style, table, text
 from odf.element import IllegalChild
-from odf.namespaces import TEXTNS
+from odf.namespaces import TABLEOOONS, TEXTNS
 from elementparser import ElementParser
 
 class TestStyles(unittest.TestCase):
@@ -69,6 +69,28 @@ class TestStyles(unittest.TestCase):
     def testBadFamily(self):
         """ Test that odfpy verifies 'family' argument """
         self.assertRaises(ValueError, style.Style, name=u"Bold",family=u"incorrect")
+
+    def testTablePropertiesTabColor(self):
+        """ Verify tableooo:tab-color is allowed on style:table-properties """
+        doc = OpenDocumentSpreadsheet()
+        s = style.Style(name=u"bb", family=u"table")
+        props = style.TableProperties(display=True)
+        props.setAttribute(u"tabcolor", u"#ff0000")
+        s.addElement(props)
+        doc.automaticstyles.addElement(s)
+
+        tbl = table.Table(name=u"Tab 1")
+        tbl.setAttribute(u"stylename", u"bb")
+        doc.spreadsheet.addElement(tbl)
+
+        self.assertEqual(u"#ff0000", props.getAttribute(u"tabcolor"))
+        self.assertEqual(u"#ff0000", props.getAttrNS(TABLEOOONS, u"tab-color"))
+        xml = doc.contentxml().decode(u"utf-8")
+        self.assertIn(u'xmlns:tableooo="http://openoffice.org/2009/table"', xml)
+        self.assertIn(u'tableooo:tab-color="#ff0000"', xml)
+
+        props2 = style.TableProperties(tabcolor=u"#00ff00")
+        self.assertEqual(u"#00ff00", props2.getAttribute(u"tabcolor"))
 
 class TestQattributes(unittest.TestCase):
 

@@ -1410,6 +1410,7 @@ attrconverters = {
 	((TABLENS,u'value'), None): cnv_string,
 	((TABLENS,u'value-type'), None): cnv_string,
 	((TABLENS,u'visibility'), None): cnv_string,
+	((TABLEOOONS,u'tab-color'), None): cnv_string,
 	((TEXTNS,u'active'), None): cnv_boolean,
 	((TEXTNS,u'address'), None): cnv_string,
 	((TEXTNS,u'alphabetical-separators'), None): cnv_boolean,
