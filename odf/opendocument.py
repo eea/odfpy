@@ -531,10 +531,31 @@ class OpenDocument:
 
         self.childobjects.append(document)
         if objectname is None:
-            document.folder = u"%s/Object %d" % (self.folder, len(self.childobjects))
+            existing = set(obj.folder for obj in self.childobjects[:-1])
+            idx = len(self.childobjects)
+            candidate = u"%s/Object %d" % (self.folder, idx)
+            while candidate in existing:
+                idx += 1
+                candidate = u"%s/Object %d" % (self.folder, idx)
+            document.folder = candidate
         else:
             document.folder = objectname
         return u".%s" % document.folder
+
+    def _subobject_folder(self, parent_object, parent_folder, subobject, subobjectnum):
+        """
+        Return the archive folder path for a subobject, preserving its assigned folder.
+        """
+        if subobject.folder:
+            prefix = parent_object.folder + u'/'
+            if subobject.folder.startswith(prefix):
+                rel = subobject.folder[len(prefix):]
+            else:
+                rel = subobject.folder.lstrip(u'/')
+            rel = rel.strip(u'/')
+            if rel:
+                return u'%s%s/' % (parent_folder, rel)
+        return u'%sObject %d/' % (parent_folder, subobjectnum)
 
     def _savePictures(self, anObject, folder):
         """
@@ -563,7 +584,8 @@ class OpenDocument:
         # Look in subobjects
         subobjectnum = 1
         for subobject in anObject.childobjects:
-            self._savePictures(subobject, u'%sObject %d/' % (folder, subobjectnum))
+            subfolder = self._subobject_folder(anObject, folder, subobject, subobjectnum)
+            self._savePictures(subobject, subfolder)
             subobjectnum += 1
 
     def __replaceGenerator(self):
@@ -705,7 +727,8 @@ class OpenDocument:
         # Write subobjects
         subobjectnum = 1
         for subobject in anObject.childobjects:
-            self._saveXmlObjects(subobject, u'%sObject %d/' % (folder, subobjectnum))
+            subfolder = self._subobject_folder(anObject, folder, subobject, subobjectnum)
+            self._saveXmlObjects(subobject, subfolder)
             subobjectnum += 1
 
 # Document's DOM methods
@@ -1003,7 +1026,7 @@ def load(odffile):
         elif mentry in (u'/', u'settings.xml', u'meta.xml', u'content.xml', u'styles.xml'):
             pass
         # Load subobjects into structure
-        elif mentry[:7] == u"Object " and len(mentry) < 11 and mentry[-1] == u"/":
+        elif mentry.startswith(u"Object ") and mentry.endswith(u"/") and mentry.count(u"/") == 1:
             subdoc = OpenDocument(mvalue['media-type'], add_generator=False)
             doc.addObject(subdoc, u"/" + mentry[:-1])
             __loadxmlparts(z, manifest, subdoc, mentry)

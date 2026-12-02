@@ -18,9 +18,10 @@
 # Contributor(s):
 #
 
+import io
 import unittest, os, zipfile, re
-from odf.opendocument import OpenDocumentText
-from odf import draw
+from odf.opendocument import OpenDocumentChart, OpenDocumentText, load
+from odf import chart, draw, table
 from elementparser import ElementParser
 
 def _getxmlpart(odffile, xmlfile):
@@ -103,6 +104,85 @@ class TestUnicode(unittest.TestCase):
         assert(element_has_attributes(m, u'manifest:file-entry', u'manifest:media-type="application/vnd.oasis.opendocument.text" manifest:full-path="Object 1/Object 1/"'))
         assert(element_has_attributes(m, u'manifest:file-entry', u'manifest:media-type="text/xml" manifest:full-path="Object 1/Object 1/styles.xml"'))
         assert(element_has_attributes(m, u'manifest:file-entry', u'manifest:media-type="text/xml" manifest:full-path="Object 1/Object 1/content.xml"'))
+
+    def test_preserve_subobject_folders_on_roundtrip(self):
+        """ Subobjects must keep their folder names when manifest order differs """
+        doc = OpenDocumentText()
+        for label in (u"ChartA", u"ChartB"):
+            subdoc = OpenDocumentChart()
+            ch = chart.Chart(attributes={"class": "chart:bar"})
+            ch.addElement(table.Table(name=label))
+            subdoc.chart.addElement(ch)
+            loc = doc.addObject(subdoc)
+            df = draw.Frame(width="10cm", height="8cm", anchortype="paragraph")
+            df.addElement(draw.Object(href=loc))
+            doc.text.addElement(df)
+
+        buf1 = io.BytesIO()
+        doc.save(buf1)
+        buf1.seek(0)
+
+        # Rewrite manifest.xml so Object 2/ appears before Object 1/
+        buf_reordered = io.BytesIO()
+        with zipfile.ZipFile(buf1, "r") as zin, zipfile.ZipFile(buf_reordered, "w") as zout:
+            for item in zin.infolist():
+                data = zin.read(item.filename)
+                if item.filename == "META-INF/manifest.xml":
+                    manifest_text = data.decode("utf-8")
+                    obj1 = '<manifest:file-entry manifest:full-path="Object 1/" manifest:media-type="application/vnd.oasis.opendocument.chart"/>'
+                    obj2 = '<manifest:file-entry manifest:full-path="Object 2/" manifest:media-type="application/vnd.oasis.opendocument.chart"/>'
+                    self.assertIn(obj1, manifest_text)
+                    self.assertIn(obj2, manifest_text)
+                    manifest_text = manifest_text.replace(obj1, "__OBJ2__").replace(obj2, obj1).replace("__OBJ2__", obj2)
+                    data = manifest_text.encode("utf-8")
+                zout.writestr(item, data)
+
+        buf_reordered.seek(0)
+        reloaded = load(buf_reordered)
+        buf2 = io.BytesIO()
+        reloaded.save(buf2)
+        buf2.seek(0)
+
+        with zipfile.ZipFile(buf2, "r") as zfinal:
+            obj1_xml = zfinal.read("Object 1/content.xml").decode("utf-8")
+            obj2_xml = zfinal.read("Object 2/content.xml").decode("utf-8")
+            self.assertIn(u'table:name="ChartA"', obj1_xml)
+            self.assertIn(u'table:name="ChartB"', obj2_xml)
+
+    def test_custom_objectname_and_high_index(self):
+        """ Custom objectname and Object 100+ folders are preserved on save/load """
+        doc = OpenDocumentText()
+        subdoc = OpenDocumentChart()
+        ch = chart.Chart(attributes={"class": "chart:bar"})
+        ch.addElement(table.Table(name=u"Chart100"))
+        subdoc.chart.addElement(ch)
+        loc = doc.addObject(subdoc, u"/Object 100")
+        self.assertEqual(u"./Object 100", loc)
+        df = draw.Frame(width="10cm", height="8cm", anchortype="paragraph")
+        df.addElement(draw.Object(href=loc))
+        doc.text.addElement(df)
+
+        buf = io.BytesIO()
+        doc.save(buf)
+        buf.seek(0)
+
+        with zipfile.ZipFile(buf, "r") as zf:
+            self.assertIn("Object 100/content.xml", zf.namelist())
+            self.assertIn(u'table:name="Chart100"', zf.read("Object 100/content.xml").decode("utf-8"))
+
+        reloaded = load(buf)
+        self.assertEqual(1, len(reloaded.childobjects))
+        self.assertEqual(u"/Object 100", reloaded.childobjects[0].folder)
+
+    def test_add_object_avoids_existing_folder_collision(self):
+        """ Adding a subobject when existing objects are non-sequential avoids collision """
+        doc = OpenDocumentText()
+        first = OpenDocumentChart()
+        doc.addObject(first, u"/Object 2")
+        second = OpenDocumentChart()
+        loc = doc.addObject(second)
+        self.assertNotEqual(u"./Object 2", loc)
+        self.assertEqual(u"./Object 3", loc)
 
 if __name__ == '__main__':
     unittest.main()
