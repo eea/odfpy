@@ -10,6 +10,10 @@ make a symbolic link like this: ln -s ../odf odf
 
 For your own use of the odf library, see api-for-odfpy.odt
 
+The [spreadsheet formatting example](examples/spreadsheet-formatting.py)
+creates an ODS file with a merged, centered heading, cell borders, and
+a formula that sums two cells.
+
 ## INSTALLATION
 
 First you get the package.
