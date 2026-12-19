@@ -980,6 +980,30 @@ def __detectmimetype(zipfd, odffile):
     return u'application/vnd.oasis.opendocument.text'
 
 
+# Decompression-bomb guards (CWE-409 / CWE-400). load() reads whole archive
+# members (manifest, content.xml, styles.xml, pictures...) into memory with no
+# limit, so a small file whose members are highly compressed can exhaust RAM.
+# Reject such archives from the central directory before reading any member.
+MAX_UNCOMPRESSED_BYTES = 1 << 30   # 1 GiB total across all members
+MAX_COMPRESSION_RATIO = 100        # per-member uncompressed:compressed ceiling
+
+
+def _check_zip_bomb(z):
+    total = 0
+    for info in z.infolist():
+        if (info.compress_size > 0
+                and info.file_size / info.compress_size > MAX_COMPRESSION_RATIO):
+            raise ValueError(
+                "ODF archive member '%s' has an abnormal compression ratio "
+                "(%d:1); refusing to decompress"
+                % (info.filename, info.file_size // info.compress_size))
+        total += info.file_size
+        if total > MAX_UNCOMPRESSED_BYTES:
+            raise ValueError(
+                "ODF archive expands to more than %d bytes when decompressed; "
+                "refusing to load" % MAX_UNCOMPRESSED_BYTES)
+
+
 def load(odffile):
     """
     Load an ODF file into memory
@@ -988,6 +1012,7 @@ def load(odffile):
     @return a reference to the structure (an OpenDocument instance)
     """
     z = zipfile.ZipFile(odffile)
+    _check_zip_bomb(z)
     mimetype = __detectmimetype(z, odffile)
     doc = OpenDocument(mimetype, add_generator=False)
 
