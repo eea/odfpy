@@ -22,11 +22,14 @@ import unittest
 import os, os.path, re
 import io
 import tempfile
+from xml.etree import ElementTree
+from odf.draw import Frame, TextBox
+from odf.namespaces import XHTMLNS
 from odf.odf2xhtml import ODF2XHTML
 
-from odf.opendocument import OpenDocumentText
+from odf.opendocument import OpenDocumentSpreadsheet, OpenDocumentText
 from odf import style
-from odf.text import H, P, S, Span
+from odf.text import A, H, P, S, Span
 from odf.table import Table, TableColumn, TableRow, TableCell
 
 def has_rules(html, selector, rules):
@@ -143,6 +146,54 @@ not changed many times in the course of its long history. \
         self.assertEqual(-1, strresult.find(u"<ol "))
 
 class TestExampleDocs(unittest.TestCase):
+
+    def test_spaces_between_words_in_spreadsheet_cell(self):
+        doc = OpenDocumentSpreadsheet()
+        sheet = Table(name=u"Sheet1")
+        doc.spreadsheet.addElement(sheet)
+        row = TableRow()
+        sheet.addElement(row)
+        cell = TableCell(valuetype=u"string")
+        row.addElement(cell)
+        para = P(text=u"A & B")
+        cell.addElement(para)
+        para.addElement(S(c=2))
+        para.addText(u"C")
+        para.addElement(S())
+        para.addText(u"D")
+
+        stream = io.BytesIO()
+        doc.save(stream)
+        stream.seek(0)
+        result = ODF2XHTML().odf2xhtml(stream)
+        root = ElementTree.fromstring(result)
+        paragraph = root.find('.//x:td/x:p', {'x': XHTMLNS})
+        self.assertEqual(paragraph.text, u"A & B\u00a0\u00a0C\u00a0D")
+
+    def test_spaces_preserve_heading_link_and_title(self):
+        doc = OpenDocumentText()
+        para = P()
+        para.addElement(A(href=u"#1.IntroText|outline", text=u"link"))
+        doc.text.addElement(para)
+        heading = H(outlinelevel=1, text=u"Intro")
+        heading.addElement(S(c=2))
+        heading.addText(u"Text")
+        frame = Frame(anchortype=u"paragraph")
+        para.addElement(frame)
+        box = TextBox()
+        frame.addElement(box)
+        box.addElement(heading)
+
+        stream = io.BytesIO()
+        doc.save(stream)
+        stream.seek(0)
+        converter = ODF2XHTML()
+        result = converter.odf2xhtml(stream)
+        root = ElementTree.fromstring(result)
+        link = root.find('.//x:a', {'x': XHTMLNS})
+        target = root.find('.//x:h1/x:a', {'x': XHTMLNS})
+        self.assertEqual(link.get('href'), '#' + target.get('id'))
+        self.assertEqual(converter.title, u"IntroText")
 
     def test_malformed_numeric_attributes(self):
         """ A malformed numeric attribute should not crash the converter """

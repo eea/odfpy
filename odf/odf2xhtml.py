@@ -1390,6 +1390,15 @@ ol, ul { padding-left: 2em; }
         """ Generate a number of spaces. ODF has an element; HTML uses &nbsp;
             We use &#160; so we can send the output through an XML parser if we desire to
         """
+        # A text box inside a paragraph can contain a heading, which needs
+        # its buffered text for the title and anchor.
+        for ancestor, _ in reversed(self.tagstack.stack):
+            if ancestor == (TEXTNS, 'h'):
+                break
+            if ancestor == (TEXTNS, 'p'):
+                self.writedata()
+                self.purgedata()
+                break
         c = attrs.get( (TEXTNS,'c'),"1")
         try:
             count = int(c)
