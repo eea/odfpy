@@ -21,13 +21,12 @@
 #import pdb
 #pdb.set_trace()
 
-import sys, os.path
-sys.path.append(os.path.dirname(__file__))
+import sys
 from xml.sax import handler
 from xml.sax.saxutils import escape, quoteattr
 from xml.dom import Node
 
-from opendocument import load
+from odf.opendocument import load
 
 from odf.namespaces import DCNS, DRAWNS, FONS, \
   METANS, NUMBERNS, OFFICENS, PRESENTATIONNS, STYLENS, SVGNS, TABLENS, TEXTNS, XLINKNS

@@ -19,8 +19,7 @@
 # Contributor(s):
 #
 
-import re, sys, os.path
-sys.path.append(os.path.dirname(__file__))
+import re
 from odf.style import ListLevelProperties
 from odf.text import ListStyle,ListLevelStyleNumber,ListLevelStyleBullet
 
