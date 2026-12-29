@@ -17,8 +17,6 @@
 #
 # Contributor(s):
 #
-import sys, os.path
-sys.path.append(os.path.dirname(__file__))
 
 from odf.namespaces import DR3DNS
 from odf.draw import StyleRefElement

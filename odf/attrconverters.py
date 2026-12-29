@@ -18,8 +18,7 @@
 # Contributor(s):
 #
 
-import sys, os.path
-sys.path.append(os.path.dirname(__file__))
+import sys
 from odf.namespaces import *
 import re, types
 

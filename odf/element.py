@@ -22,8 +22,7 @@
 # Note: This script has copied a lot of text from xml.dom.minidom.
 # Whatever license applies to that file also applies to this file.
 #
-import sys, os.path
-sys.path.append(os.path.dirname(__file__))
+import sys
 import re
 import xml.dom
 from xml.dom.minicompat import *

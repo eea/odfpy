@@ -24,10 +24,7 @@
 
 __doc__ = """Use OpenDocument to generate your documents."""
 
-import zipfile, time, uuid, sys, mimetypes, os.path
-
-# to allow Python3 to access modules in the same path
-sys.path.append(os.path.dirname(__file__))
+import zipfile, time, uuid, sys, mimetypes
 
 # using BytesIO provides a cleaner interface than StringIO
 # with both Python2 and Python3: the programmer must care to
@@ -513,7 +510,7 @@ class OpenDocument:
         assert(type(filecontent) == type(b""))
 
         if filecontent is None:
-            import thumbnail
+            from odf import thumbnail
             self.thumbnail = thumbnail.thumbnail()
         else:
             self.thumbnail = filecontent
