@@ -25,6 +25,7 @@
 __doc__ = """Use OpenDocument to generate your documents."""
 
 import zipfile, time, uuid, sys, mimetypes, os.path
+from collections import OrderedDict
 
 # to allow Python3 to access modules in the same path
 sys.path.append(os.path.dirname(__file__))
@@ -188,8 +189,8 @@ class OpenDocument:
         assert(isinstance(elt, element.Element) or isinstance(elt, odf.element.Element) )
 
         if elt.qname not in self.element_dict:
-            self.element_dict[elt.qname] = []
-        self.element_dict[elt.qname].append(elt)
+            self.element_dict[elt.qname] = OrderedDict()
+        self.element_dict[elt.qname][elt] = True
         if elt.qname == (STYLENS, u'style'):
             self.__register_stylename(elt)  # Add to style dictionary
         styleref = elt.getAttrNS(TEXTNS, u'style-name')
@@ -205,7 +206,7 @@ class OpenDocument:
         import odf.element
         assert(isinstance(elt, element.Element) or isinstance(elt, odf.element.Element))
 
-        self.element_dict[elt.qname].remove(elt)
+        del self.element_dict[elt.qname][elt]
         for e in elt.childNodes:
             if e.nodeType == element.Node.ELEMENT_NODE:
                 self.remove_from_caches(e)
@@ -788,7 +789,7 @@ class OpenDocument:
         # was "element" the module name or the local variable?
         # the local variable is renamed to "elt" to disambiguate the code
 
-        result = self.element_dict.get(obj.qname, [])
+        result = list(self.element_dict.get(obj.qname, []))
 
         ok = True
         for e in result: ok = ok and isinstance(e, element.Element)
